@@ -10,68 +10,89 @@
 #include <stdio.h>
 #include "cachelab.h"
 
-int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
+int is_correct(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 
-/*
- * mul_submit - This is the solution multiply function that you will be
- *     graded on for Part C of the assignment. Do not change the
- *     description string "Multiply submission", as the driver searches
- *     for that string to identify the multiply function to be graded.
- *     C starts out holding garbage, so every element of C must be written.
- */
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
-}
+    int i, j, k, ii;
+    int a0, a1, a2, a3, a4, a5, a6, a7;
+    int c0, c1, c2, c3, c4, c5, c6, c7;
 
-/*
- * mul - A simple baseline multiply function, not optimized for the cache.
- */
-char mul_desc[] = "Simple i-j-k multiply";
-void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
-{
-    int i, j, k, tmp;
+    for (i = 0; i < N; i += 8) {
+        for (j = 0; j < N; j += 8) {
+            for (ii = i; ii < i + 8 && ii < N; ii++) {
+                c0 = c1 = c2 = c3 = c4 = c5 = c6 = c7 = 0;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++) {
-            tmp = 0;
-            for (k = 0; k < M; k++)
-                tmp += A[i][k] * B[k][j];
-            C[i][j] = tmp;
+                for (k = 0; k < M; k += 8) {
+                    a0 = A[ii][k+0];
+                    a1 = A[ii][k+1];
+                    a2 = A[ii][k+2];
+                    a3 = A[ii][k+3];
+                    a4 = A[ii][k+4];
+                    a5 = A[ii][k+5];
+                    a6 = A[ii][k+6];
+                    a7 = A[ii][k+7];
+
+                    c0 += a0*B[k+0][j+0] + a1*B[k+1][j+0] + a2*B[k+2][j+0] + a3*B[k+3][j+0]
+                        + a4*B[k+4][j+0] + a5*B[k+5][j+0] + a6*B[k+6][j+0] + a7*B[k+7][j+0];
+                    c1 += a0*B[k+0][j+1] + a1*B[k+1][j+1] + a2*B[k+2][j+1] + a3*B[k+3][j+1]
+                        + a4*B[k+4][j+1] + a5*B[k+5][j+1] + a6*B[k+6][j+1] + a7*B[k+7][j+1];
+                    c2 += a0*B[k+0][j+2] + a1*B[k+1][j+2] + a2*B[k+2][j+2] + a3*B[k+3][j+2]
+                        + a4*B[k+4][j+2] + a5*B[k+5][j+2] + a6*B[k+6][j+2] + a7*B[k+7][j+2];
+                    c3 += a0*B[k+0][j+3] + a1*B[k+1][j+3] + a2*B[k+2][j+3] + a3*B[k+3][j+3]
+                        + a4*B[k+4][j+3] + a5*B[k+5][j+3] + a6*B[k+6][j+3] + a7*B[k+7][j+3];
+                    c4 += a0*B[k+0][j+4] + a1*B[k+1][j+4] + a2*B[k+2][j+4] + a3*B[k+3][j+4]
+                        + a4*B[k+4][j+4] + a5*B[k+5][j+4] + a6*B[k+6][j+4] + a7*B[k+7][j+4];
+                    c5 += a0*B[k+0][j+5] + a1*B[k+1][j+5] + a2*B[k+2][j+5] + a3*B[k+3][j+5]
+                        + a4*B[k+4][j+5] + a5*B[k+5][j+5] + a6*B[k+6][j+5] + a7*B[k+7][j+5];
+                    c6 += a0*B[k+0][j+6] + a1*B[k+1][j+6] + a2*B[k+2][j+6] + a3*B[k+3][j+6]
+                        + a4*B[k+4][j+6] + a5*B[k+5][j+6] + a6*B[k+6][j+6] + a7*B[k+7][j+6];
+                    c7 += a0*B[k+0][j+7] + a1*B[k+1][j+7] + a2*B[k+2][j+7] + a3*B[k+3][j+7]
+                        + a4*B[k+4][j+7] + a5*B[k+5][j+7] + a6*B[k+6][j+7] + a7*B[k+7][j+7];
+                }
+
+                C[ii][j+0] = c0;
+                C[ii][j+1] = c1;
+                C[ii][j+2] = c2;
+                C[ii][j+3] = c3;
+                C[ii][j+4] = c4;
+                C[ii][j+5] = c5;
+                C[ii][j+6] = c6;
+                C[ii][j+7] = c7;
+            }
         }
     }
 }
 
-/*
- * registerFunctions - This function registers your multiply functions
- *     with the driver. At runtime, the driver will evaluate each of the
- *     registered functions and summarize their performance. This is a
- *     handy way to experiment with different multiply strategies.
- */
+char mul_desc[] = "Simple i-j-k multiply";
+void mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+{
+    int i, j, k;
+    for (i = 0; i < N; i++)
+        for (j = 0; j < N; j++) {
+            C[i][j] = 0;
+            for (k = 0; k < M; k++)
+                C[i][j] += A[i][k] * B[k][j];
+        }
+}
+
 void registerFunctions()
 {
-    /* Register your solution function */
     registerMulFunction(mul_submit, mul_submit_desc);
-
-    /* Register any additional multiply functions */
     registerMulFunction(mul, mul_desc);
 }
 
-/*
- * is_mul - This helper function checks if C is the product of A and B.
- *     You can check the correctness of your multiply by calling it
- *     before returning from the multiply function.
- */
-int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+int is_correct(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
-    int i, j, k, num;
-
+    int i, j, k;
+    int sum;
     for (i = 0; i < N; i++) {
         for (j = 0; j < N; j++) {
-            num = 0;
+            sum = 0;
             for (k = 0; k < M; k++)
-                num += A[i][k] * B[k][j];
-            if (num != C[i][j])
+                sum += A[i][k] * B[k][j];
+            if (C[i][j] != sum)
                 return 0;
         }
     }

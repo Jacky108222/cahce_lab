@@ -58,8 +58,64 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    /* 逻辑一：算组索引 */
+    uint64_t set;
+    if (s == 0) {
+        set = 0;
+    } else {
+        set = (addr >> b) & (((uint64_t)1 << s) - 1);
+    }
+
+    /* 逻辑二：算 tag */
+    uint64_t tag;
+    if (s + b == 64) {
+        tag = 0;
+    } else {
+        tag = addr >> (s + b);
+    }
+
+    /* 逻辑三：定位第 set 组的首行 */
+    line_t *lines = &cache[(size_t)set * E];
+
+    /* 逻辑四：组内查命中 */
+    for (int i = 0; i < E; i++) {
+        if (lines[i].valid && lines[i].tag == tag) {
+            hits++;
+            lines[i].last_used = ++tick;
+            if (verbose) {
+                printf(" hit");
+            }
+            return;
+        }
+    }
+
+    /* 逻辑五：没命中，先记 miss，再找空行 */
+    misses++;
+    for (int i = 0; i < E; i++) {
+        if (!lines[i].valid) {          /* ← 这里判断空行：valid == 0 */
+            lines[i].valid = 1;
+            lines[i].tag = tag;
+            lines[i].last_used = ++tick;
+            if (verbose) {
+                printf(" miss");
+            }
+            return;
+        }
+    }
+
+    /* 逻辑六：组满，按 LRU 换出 */
+    int victim = 0;
+    for (int i = 1; i < E; i++) {
+        if (lines[i].last_used < lines[victim].last_used) {
+            victim = i;
+        }
+    }
+    evictions++;
+    lines[victim].tag = tag;
+    lines[victim].last_used = ++tick;
+    if (verbose) {
+        printf(" miss eviction");
+    }
 }
 
 /* replay - run every data access in the trace through the cache */
